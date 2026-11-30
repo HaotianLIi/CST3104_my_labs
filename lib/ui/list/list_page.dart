@@ -19,6 +19,8 @@ class _ShoppingListPageState extends State<ShoppingListPage> {
 
   // Lab7: DAO object, set in initState() once the database is open.
   late ShoppingItemDAO myDAO;
+  // Lab8: add item for tapping interaction, default null when nothing is selected
+  ShoppingItem? selectedItem;
 
   @override
   void initState() {
@@ -109,7 +111,12 @@ class _ShoppingListPageState extends State<ShoppingListPage> {
           itemCount: items.length,
           itemBuilder: (context, rowNum) {
             return GestureDetector(
-              onLongPress: () => showDeleteDialog(rowNum),
+              onTap:(){
+                setState((){
+                  selectedItem = items[rowNum];
+                });
+              },
+              // onLongPress: () => showDeleteDialog(rowNum),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
@@ -125,11 +132,66 @@ class _ShoppingListPageState extends State<ShoppingListPage> {
     ]);
   }
 
+  Widget detailsPage(){
+    if (selectedItem == null){
+      return const Text('Select an item to see its details');
+    }
+    return Column(children: [
+      Text('Name: ${selectedItem!.name}'),
+      Text('Quantity: ${selectedItem!.quantity}'),
+      Text('Database id: ${selectedItem!.id}'),
+      // new ↓
+      Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          ElevatedButton(onPressed: deleteItem, child: const Text('Delete')),
+          ElevatedButton(
+            onPressed: () {
+              setState(() {
+                selectedItem = null;
+              });
+            },
+            child: const Text('Close'),
+          ),
+        ],
+      ),
+      // new ↑
+    ]);
+  }
+
+  // delete selected item from database and the list
+  void deleteItem(){
+    setState(() {
+      myDAO.deleteItem(selectedItem!);
+      items.remove(selectedItem);
+      selectedItem = null;
+    });
+  }
+
+  // list and details side by side on tablet, one at a time on a phone
+  Widget reactiveLayout(){
+    var size = MediaQuery.sizeOf(context);
+    var width = size.width;
+    var height = size.height;
+
+    if((width > height) && (width > 720)){
+      return Row(children: [
+        Expanded(flex: 2, child: listPage()),
+        Expanded(flex: 1, child: detailsPage()),
+      ]);
+    } else {
+      if (selectedItem == null) {
+        return listPage();
+      } else {
+        return detailsPage();
+      }
+    }
+  }
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Shopping List')),
-      body: listPage(),
+      body: reactiveLayout(),
     );
   }
 }
